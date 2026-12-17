@@ -49,7 +49,7 @@ header p{color:var(--sub);max-width:62ch}
   <div class="grp"><span class="lab">カラーマップ（キー 1〜8）</span><div class="seg" id="cms"></div></div>
   <div class="grp"><span class="lab">グレー化の方法</span><div class="seg" id="gms"></div></div>
   <div class="grp"><span class="lab">データ</span><div class="seg" id="dss"></div></div>
-  <div class="grp"><span class="lab">表示</span><label class="chk"><input type="checkbox" id="hi" checked>ハイライト</label></div>
+  <div class="grp"><span class="lab">表示</span><label class="chk"><input type="checkbox" id="hi">ハイライト</label></div>
 </section>
 
 <style>
@@ -168,7 +168,7 @@ const DS=[
  {id:'map',name:'地図風のデータ',smp:'地図風のデータは、0〜20の値をとる架空の連続量です（作例）。'},
  {id:'test',name:'検査パターン',smp:'検査パターン：左から右へ 0→20 と増える傾きに、細かい波を重ねています。上ほど波が大きく、どの値の位置でも波が同じように見えれば、配色の明るさの変化は均一です。'}
 ];
-const S={cm:'rainbow',gm:'lstar',ds:'map',v:20,hi:true};
+const S={cm:'rainbow',gm:'lstar',ds:'map',v:20,hi:false};
 const W=360,H=240,TOL=3,BAND=0.4;
 const $=id=>document.getElementById(id);
 
