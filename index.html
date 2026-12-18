@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>カラーマップの明るさ</title>
-<meta name="claude:search" content="カラーマップを切り替えながら、架空の連続データをカラーとグレースケールで並べ、CIELABの明度L*の曲線と見比べる授業用の教材ページ。値を選ぶと、グレーにしたとき同じ明るさに見える場所がマゼンタで示される。虹色、jet、turbo、viridis、Blues、グレー、RdBu、定性的配色と、L*・輝度の近似・HSLの明度の3つのグレー化の方法を比べられる。カラーマップ評価ツール、知覚的な均一さのデモ。">
+<meta name="claude:search" content="カラーマップを切り替えながら、架空の連続データをカラーとグレースケールで並べ、CIELABの明度L*の曲線と見比べる授業用の教材ページ。値を選ぶと、グレーにしたとき同じ明るさに見える場所がマゼンタで示される。虹色、jet、turbo、viridis、Blues、グレー、RdBu、tab10と、L*・輝度の近似・HSLの明度の3つのグレー化の方法を比べられる。手元の色つきの図を読み込み、グレーにして点検し、配色から値を推定して描き直すこともできる。カラーマップ評価ツール、知覚的な均一さのデモ。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
@@ -47,12 +47,17 @@ header p{color:var(--sub);max-width:62ch}
 .cg>span{font-size:14px;font-weight:700}
 .cg>div{display:flex;flex-wrap:wrap;gap:6px}
 .chk{display:flex;align-items:center;gap:8px;min-height:44px}
+#file{position:absolute;width:1px;height:1px;opacity:0}
+.up{display:flex;align-items:center;min-height:44px;padding:6px 12px;border-radius:8px;border:2px dashed var(--line);cursor:pointer}
+#file:focus-visible+.up{outline:3px solid var(--acc);outline-offset:2px}
+.grp[hidden]{display:none}
 .chk input{width:20px;height:20px;accent-color:var(--acc)}
 </style>
 <section class="band ctl" aria-label="表示の切り替え">
-  <div class="grp"><span class="lab">カラーマップ（キー 1〜8、左から順）</span><div class="seg" id="cms"></div></div>
+  <div class="grp"><span class="lab" id="cml">カラーマップ（キー 1〜8、左から順）</span><div class="seg" id="cms"></div></div>
   <div class="grp"><span class="lab">グレー化の方法</span><div class="seg" id="gms"></div></div>
-  <div class="grp"><span class="lab">データ</span><div class="seg" id="dss"></div></div>
+  <div class="grp"><span class="lab">データ</span><div class="seg"><div class="seg" id="dss"></div><input type="file" id="file" accept="image/*"><label class="up" for="file">画像を選ぶ…</label></div></div>
+  <div class="grp" id="rcg" hidden><span class="lab">描き直す配色</span><div class="seg" id="rcs"></div></div>
   <div class="grp"><span class="lab">表示</span><label class="chk"><input type="checkbox" id="hi">ハイライト</label></div>
 </section>
 
@@ -62,7 +67,12 @@ header p{color:var(--sub);max-width:62ch}
 #hl b{color:var(--acc)}
 #sub{color:var(--sub);margin-top:4px}
 .pns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,1.6vw,28px)}
-@media(max-width:900px){.pns{grid-template-columns:minmax(0,1fr)}}
+.pns.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1100px){.pns.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pn[hidden]{display:none}
+.pn h2 i{font-style:normal}
+body.drag main{outline:3px dashed var(--acc);outline-offset:-6px}
+@media(max-width:900px){.pns,.pns.four{grid-template-columns:minmax(0,1fr)}}
 .pn{display:flex;flex-direction:column;gap:8px}
 .pn h2{font-size:15px;font-weight:700;display:flex;justify-content:space-between;gap:8px}
 .pn h2 span{font-weight:400;color:var(--sub)}
@@ -102,9 +112,9 @@ header p{color:var(--sub);max-width:62ch}
     <input class="seek" type="range" id="v" min="0" max="20" step="0.1" value="20" aria-label="注目する値">
     <output id="vo" for="v">20.0</output>
   </div>
-  <div class="pns">
+  <div class="pns" id="pns">
     <div class="pn">
-      <h2>カラー <span id="t1"></span></h2>
+      <h2><i id="n1">カラー</i> <span id="t1"></span></h2>
       <div class="mv" id="m1"><canvas id="c1"></canvas><canvas class="ov" id="o1"></canvas></div>
       <div class="bar"><canvas id="b1" width="256" height="1"></canvas><div class="mk" id="k1"></div></div>
       <div class="tk"><span style="left:0">0</span><span style="left:25%">5</span><span style="left:50%">10</span><span style="left:75%">15</span><span style="left:100%">20</span></div>
@@ -113,6 +123,12 @@ header p{color:var(--sub);max-width:62ch}
       <h2>グレースケール <span id="t2"></span></h2>
       <div class="mv" id="m2"><canvas id="c2"></canvas><canvas class="ov" id="o2"></canvas></div>
       <div class="bar"><canvas id="b2" width="256" height="1"></canvas><div class="mk" id="k2"></div></div>
+      <div class="tk"><span style="left:0">0</span><span style="left:25%">5</span><span style="left:50%">10</span><span style="left:75%">15</span><span style="left:100%">20</span></div>
+    </div>
+    <div class="pn" id="p3" hidden>
+      <h2>推定した値で描き直し <span id="t3"></span></h2>
+      <div class="mv" id="m3"><canvas id="c3"></canvas><canvas class="ov" id="o3"></canvas></div>
+      <div class="bar"><canvas id="b3" width="256" height="1"></canvas><div class="mk" id="k3"></div></div>
       <div class="tk"><span style="left:0">0</span><span style="left:25%">5</span><span style="left:50%">10</span><span style="left:75%">15</span><span style="left:100%">20</span></div>
     </div>
     <div class="pn">
@@ -136,7 +152,7 @@ header p{color:var(--sub);max-width:62ch}
 <section class="band nt">
   <div><h2>この配色</h2><h3 id="cn"></h3><p id="cd"></p><div id="st"></div></div>
   <div><h2>グレー化の方法</h2><h3 id="gn"></h3><p id="gd"></p></div>
-  <div><h2>操作</h2><p>地図や曲線をクリック、またはドラッグすると値を選べます。キー 1〜8 で配色、G でグレー化の方法、D でデータを切り替えます。マゼンタは、選んだ値とグレーの明るさの差が L* 3 以内の場所です。地図風のデータでは、カラー側の白黒の線が、選んだ値（±0.4）の場所を囲みます。</p></div>
+  <div><h2>操作</h2><p>地図や曲線をクリック、またはドラッグすると値を選べます。キー 1〜8 で配色、G でグレー化の方法、D でデータを切り替えます。画像は「画像を選ぶ…」か、ページへのドラッグ＆ドロップで読み込めます。マゼンタは、選んだ値とグレーの明るさの差が L* 3 以内の場所です。地図風のデータでは、カラー側の白黒の線が、選んだ値（±0.4）の場所を囲みます。</p></div>
 </section>
 
 <style>
@@ -170,10 +186,11 @@ const GM=[
 ];
 const DS=[
  {id:'map',name:'地図風のデータ',smp:'地図風のデータは、0〜20の値をとる架空の連続量です（作例）。'},
- {id:'test',name:'検査パターン',smp:'検査パターン：左から右へ 0→20 と増える傾きに、細かい波を重ねています。上ほど波が大きく、どの値の位置でも波が同じように見えれば、配色の明るさの変化は均一です。'}
+ {id:'test',name:'検査パターン',smp:'検査パターン：左から右へ 0→20 と増える傾きに、細かい波を重ねています。上ほど波が大きく、どの値の位置でも波が同じように見えれば、配色の明るさの変化は均一です。'},
+ {id:'img',name:'画像',smp:''}
 ];
-const S={cm:'rainbow',gm:'lstar',ds:'map',v:20,hi:false};
-const W=360,H=240,TOL=3,BAND=0.4;
+const S={cm:'rainbow',gm:'lstar',ds:'map',v:20,hi:false,rc:'viridis'};
+let W=360,H=240;const TOL=3,BAND=0.4,TH=40,RC=['viridis','Blues','Greys'];let IMG=null,M=null,GR=null,GL=null;
 const $=id=>document.getElementById(id);
 
 /* 色の計算 */
@@ -220,34 +237,69 @@ function field(ds){
   return f;
 }
 let F=null,I=null;
-function setData(){F=field(S.ds);I=new Uint8Array(W*H);for(let i=0;i<W*H;i++)I[i]=ix(F[i])}
+function setData(){
+  if(S.ds==='img'&&IMG){W=IMG.w;H=IMG.h}else{if(S.ds==='img')S.ds='map';W=360;H=240;F=field(S.ds);I=new Uint8Array(W*H);M=null;for(let i=0;i<W*H;i++)I[i]=ix(F[i])}
+  for(const k of['c1','c2','c3','o1','o2','o3']){const c=$(k);c.width=W;c.height=H}
+  for(const k of['m1','m2','m3'])$(k).style.aspectRatio=W+'/'+H;
+}
+/* 画像の色から値を推定する */
+function est(){
+  const n=W*H,px=IMG.px,cache=new Map(),T2=TH*TH;let hit=0;
+  F=new Float32Array(n);I=new Uint8Array(n);M=new Uint8Array(n);
+  for(let p=0;p<n;p++){const r=px[p*4],g=px[p*4+1],b=px[p*4+2],key=r<<16|g<<8|b;let e=cache.get(key);
+    if(e===undefined){let best=1e9,bi=0;for(let i=0;i<256;i++){const dr=r-C.rgb[i*3],dg=g-C.rgb[i*3+1],db=b-C.rgb[i*3+2],d=dr*dr+dg*dg+db*db;if(d<best){best=d;bi=i}}e=best<=T2?bi:-1;cache.set(key,e)}
+    if(e>=0){M[p]=1;I[p]=e;F[p]=vx(e);hit++}else F[p]=NaN}
+  IMG.hit=hit/n;
+}
+const grayPx=(r,g,b)=>S.gm==='lstar'?enc(Yof(r,g,b)):S.gm==='luma'?Math.round(0.299*r+0.587*g+0.114*b):Math.round((Math.max(r,g,b)+Math.min(r,g,b))/2);
+function loadImg(src,name,cm){
+  const im=new Image();
+  im.onload=()=>{const k=Math.min(1,800/im.naturalWidth,600/im.naturalHeight),w=Math.max(1,Math.round(im.naturalWidth*k)),h=Math.max(1,Math.round(im.naturalHeight*k)),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
+    IMG={w,h,px:x.getImageData(0,0,w,h).data,name,ow:im.naturalWidth,oh:im.naturalHeight};if(cm)S.cm=cm;S.ds='img';setData();all()};
+  im.onerror=()=>{$('smp').textContent='この画像は読み込めませんでした。PNG か JPEG の画像を選んでください。'};
+  im.src=src;
+}
+function sample(){
+  const w0=W,h0=H;W=360;H=240;const f=field('map'),rgb=rgbOf('rainbow'),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),d=x.createImageData(W,H);
+  for(let p=0;p<W*H;p++){const i=ix(f[p]);d.data.set(rgb.subarray(i*3,i*3+3),p*4);d.data[p*4+3]=255}
+  x.putImageData(d,0,0);W=w0;H=h0;
+  loadImg(c.toDataURL('image/jpeg',0.6),'サンプル画像（虹色で塗った地図風データを JPEG で保存したもの）','rainbow');
+}
 
 /* 描画 */
 const cx={};
-for(const k of['c1','c2','o1','o2']){const c=$(k);c.width=W;c.height=H;cx[k]=c.getContext('2d')}
+for(const k of['c1','c2','c3','o1','o2','o3'])cx[k]=$(k).getContext('2d');
 function paint(){
   const a=cx.c1.createImageData(W,H),b=cx.c2.createImageData(W,H);
+  if(S.ds==='img'){
+    const px=IMG.px,c=cx.c3.createImageData(W,H),R=rgbOf(S.rc);GR=new Uint8Array(W*H);GL=new Float32Array(W*H);
+    for(let p=0;p<W*H;p++){const q=p*4,g=grayPx(px[q],px[q+1],px[q+2]);GR[p]=g;GL[p]=Lof(Yof(g,g,g));
+      a.data[q]=px[q];a.data[q+1]=px[q+1];a.data[q+2]=px[q+2];a.data[q+3]=255;b.data[q]=b.data[q+1]=b.data[q+2]=g;b.data[q+3]=255;
+      if(M[p]){const i=I[p];c.data[q]=R[i*3];c.data[q+1]=R[i*3+1];c.data[q+2]=R[i*3+2];c.data[q+3]=255}}
+    cx.c1.putImageData(a,0,0);cx.c2.putImageData(b,0,0);cx.c3.putImageData(c,0,0);return;
+  }
   for(let p=0;p<W*H;p++){const i=I[p],q=p*4;a.data[q]=C.rgb[i*3];a.data[q+1]=C.rgb[i*3+1];a.data[q+2]=C.rgb[i*3+2];a.data[q+3]=255;b.data[q]=b.data[q+1]=b.data[q+2]=C.g[i];b.data[q+3]=255}
   cx.c1.putImageData(a,0,0);cx.c2.putImageData(b,0,0);
 }
-const bars={b1:$('b1').getContext('2d'),b2:$('b2').getContext('2d')};
+const bars={b1:$('b1').getContext('2d'),b2:$('b2').getContext('2d'),b3:$('b3').getContext('2d')};
 function paintBars(){
   const a=bars.b1.createImageData(256,1),b=bars.b2.createImageData(256,1);
   for(let i=0;i<256;i++){const q=i*4;a.data[q]=C.rgb[i*3];a.data[q+1]=C.rgb[i*3+1];a.data[q+2]=C.rgb[i*3+2];a.data[q+3]=255;b.data[q]=b.data[q+1]=b.data[q+2]=C.g[i];b.data[q+3]=255}
   bars.b1.putImageData(a,0,0);bars.b2.putImageData(b,0,0);
+  const R=rgbOf(S.rc),c=bars.b3.createImageData(256,1);for(let i=0;i<256;i++){c.data.set(R.subarray(i*3,i*3+3),i*4);c.data[i*4+3]=255}bars.b3.putImageData(c,0,0);
   C.u1=$('b1').toDataURL();C.u2=$('b2').toDataURL();
 }
 function overlay(){
-  const o1=cx.o1.createImageData(W,H),o2=cx.o2.createImageData(W,H);
+  const o1=cx.o1.createImageData(W,H),o2=cx.o2.createImageData(W,H),o3=cx.o3.createImageData(W,H),im=S.ds==='img';
   if(S.hi){
     const t=C.gL[ix(S.v)],m=new Uint8Array(W*H),g=new Uint8Array(W*H);
-    for(let p=0;p<W*H;p++){g[p]=Math.abs(C.gL[I[p]]-t)<=TOL?1:0;m[p]=Math.abs(F[p]-S.v)<=BAND?1:0}
+    for(let p=0;p<W*H;p++){g[p]=Math.abs((im?GL[p]:C.gL[I[p]])-t)<=TOL?1:0;m[p]=Math.abs(F[p]-S.v)<=BAND?1:0}
     const ed=(a,p,x,y)=>{const me=a[p];return(x>0&&a[p-1]!==me)||(x<W-1&&a[p+1]!==me)||(y>0&&a[p-W]!==me)||(y<H-1&&a[p+W]!==me)};
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const p=y*W+x,q=p*4;
-      if(S.ds==='map'&&ed(m,p,x,y)){const c=m[p]?0:255;o1.data[q]=o1.data[q+1]=o1.data[q+2]=c;o1.data[q+3]=255}
+      if(S.ds!=='test'&&ed(m,p,x,y)){const c=m[p]?0:255;o1.data[q]=o1.data[q+1]=o1.data[q+2]=c;o1.data[q+3]=255;if(im){o3.data[q]=o3.data[q+1]=o3.data[q+2]=c;o3.data[q+3]=255}}
       if(g[p]){o2.data[q]=230;o2.data[q+1]=0;o2.data[q+2]=126;o2.data[q+3]=ed(g,p,x,y)?255:95}}
   }
-  cx.o1.putImageData(o1,0,0);cx.o2.putImageData(o2,0,0);
+  cx.o1.putImageData(o1,0,0);cx.o2.putImageData(o2,0,0);cx.o3.putImageData(o3,0,0);
 }
 function bands(){
   const t=C.gL[ix(S.v)],out=[];let s=-1;
@@ -320,31 +372,43 @@ function texts(){
     hl.textContent=`値 ${v} の明るさは、ほかの値と重なりません`;
     sub.textContent=`グレーの明るさ L* ${t}${via}。グレーにしても、この値の位置は明るさで読み取れます。`;
   }
-  $('t1').textContent=cm.name;$('t2').textContent=gm.short;
+  $('t2').textContent=gm.short;
   $('cn').textContent=`${cm.name}　${cm.kind}`;$('cd').textContent=cm.note;
   $('gn').textContent=gm.name;$('gd').textContent=gm.note;
-  $('smp').textContent=ds.smp;
+  const im=S.ds==='img';
+  $('pns').classList.toggle('four',im);$('p3').hidden=!im;$('rcg').hidden=!im;
+  $('n1').textContent=im?'元の図':'カラー';$('t1').textContent=im?cm.name+'として推定':cm.name;$('t3').textContent=CM.find(c=>c.id===S.rc).name;
+  $('cml').textContent=im?'元の図の配色（値の推定に使う。キー 1〜8）':'カラーマップ（キー 1〜8、左から順）';
+  $('smp').textContent=im?`${IMG.name}（${IMG.ow}×${IMG.oh}${IMG.ow>IMG.w?`、${IMG.w}×${IMG.h} に縮小`:''}）。選んだ配色に当てはまった画素は ${Math.round(IMG.hit*100)}% です。描き直しで空白になった部分は、配色にない色（背景、文字、線、境界のにじみなど）です。画像はこのブラウザの中だけで処理し、どこにも送りません。`:ds.smp;
   let mn=0,mx=0,inc=true,dec=true;
   for(let k=0;k<256;k++){if(C.L[k]<C.L[mn])mn=k;if(C.L[k]>C.L[mx])mx=k;if(k){const d=C.L[k]-C.L[k-1];if(d<-0.3)inc=false;if(d>0.3)dec=false}}
   const shape=inc?'値とともに明るくなる':dec?'値とともに暗くなる':'上がったり下がったりする';
   $('st').innerHTML=`<span>L* の範囲 <b>${Math.round(C.L[mn])}〜${Math.round(C.L[mx])}</b></span><span>いちばん明るい値 <b>${f1(vx(mx))}</b></span><span>明るさは <b>${shape}</b></span>`;
 }
-function marks(){const p=(S.v/20*100)+'%';$('k1').style.left=p;$('k2').style.left=p;$('v').value=S.v;$('vo').textContent=f1(S.v)}
+function marks(){const p=(S.v/20*100)+'%';$('k1').style.left=p;$('k2').style.left=p;$('k3').style.left=p;$('v').value=S.v;$('vo').textContent=f1(S.v)}
 
 /* 切り替え */
 const swatch=id=>{const r=rgbOf(id),c=document.createElement('canvas');c.width=256;c.height=1;const x=c.getContext('2d'),d=x.createImageData(256,1);for(let i=0;i<256;i++){d.data.set(r.subarray(i*3,i*3+3),i*4);d.data[i*4+3]=255}x.putImageData(d,0,0);return c.toDataURL()};
 $('cms').innerHTML=['連続的','分岐的','定性的'].map(g=>`<div class="cg"><span>${g}</span><div>${CM.map((c,k)=>c.kind!==g?'':`<button type="button" id="cm-${c.id}" data-id="${c.id}" aria-pressed="false" title="${c.kind}（キー ${k+1}）"><i style="background-image:url(${swatch(c.id)})"></i><span>${c.name}</span></button>`).join('')}</div></div>`).join('');
 $('gms').innerHTML=GM.map(g=>`<button type="button" id="gm-${g.id}" data-id="${g.id}" aria-pressed="false">${g.name}</button>`).join('');
+$('rcs').innerHTML=RC.map(id=>`<button type="button" id="rc-${id}" data-id="${id}" aria-pressed="false">${CM.find(c=>c.id===id).name}</button>`).join('');
 $('dss').innerHTML=DS.map(d=>`<button type="button" id="ds-${d.id}" data-id="${d.id}" aria-pressed="false">${d.name}</button>`).join('');
 function pressed(){
-  for(const[box,key]of[['cms','cm'],['gms','gm'],['dss','ds']])for(const b of $(box).querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.id===S[key]);
+  for(const[box,key]of[['cms','cm'],['gms','gm'],['dss','ds'],['rcs','rc']])for(const b of $(box).querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.id===S[key]);
   $('hi').checked=S.hi;
 }
-function all(){build();paint();paintBars();overlay();draw();texts();marks();pressed()}
+function all(){build();if(S.ds==='img')est();paint();paintBars();overlay();draw();texts();marks();pressed()}
 function setV(v){S.v=Math.round(Math.max(0,Math.min(20,v))*10)/10;overlay();drawSel();texts();marks()}
 $('cms').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.cm=b.dataset.id;all()}});
 $('gms').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.gm=b.dataset.id;all()}});
-$('dss').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.ds=b.dataset.id;setData();all()}});
+const pickDs=id=>{if(id==='img'&&!IMG){sample();return}S.ds=id;setData();all()};
+$('dss').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pickDs(b.dataset.id)});
+$('rcs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.rc=b.dataset.id;all()}});
+const readFile=f=>{if(f&&/^image\//.test(f.type))loadImg(URL.createObjectURL(f),f.name)};
+$('file').addEventListener('change',e=>{readFile(e.target.files[0]);e.target.value=''});
+addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drag')});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drag')});
+addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drag');readFile(e.dataTransfer.files[0])});
 $('hi').addEventListener('change',e=>{S.hi=e.target.checked;overlay();drawSel()});
 $('v').addEventListener('input',e=>setV(+e.target.value));
 
@@ -352,10 +416,14 @@ $('v').addEventListener('input',e=>setV(+e.target.value));
 const tip=$('tip');
 function showTip(e,txt){tip.textContent=txt;tip.style.display='block';const x=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8);tip.style.left=x+'px';tip.style.top=(e.clientY+18)+'px'}
 const hideTip=()=>{tip.style.display='none'};
-function mapAt(e,box){const r=box.getBoundingClientRect(),x=Math.min(W-1,Math.max(0,Math.floor((e.clientX-r.left)/r.width*W))),y=Math.min(H-1,Math.max(0,Math.floor((e.clientY-r.top)/r.height*H)));return F[y*W+x]}
-for(const id of['m1','m2']){const box=$(id);
-  box.addEventListener('pointermove',e=>{const v=mapAt(e,box),i=ix(v);showTip(e,id==='m1'?`値 ${f1(v)}・L* ${Math.round(C.L[i])}`:`値 ${f1(v)}・グレー L* ${Math.round(C.gL[i])}`);if(e.buttons&1)setV(v)});
-  box.addEventListener('pointerdown',e=>{box.setPointerCapture(e.pointerId);setV(mapAt(e,box))});
+function mapAt(e,box){const r=box.getBoundingClientRect(),x=Math.min(W-1,Math.max(0,Math.floor((e.clientX-r.left)/r.width*W))),y=Math.min(H-1,Math.max(0,Math.floor((e.clientY-r.top)/r.height*H)));return y*W+x}
+function tipAt(id,p){
+  if(S.ds!=='img'){const v=F[p],i=I[p];return id==='m2'?`値 ${f1(v)}・グレー L* ${Math.round(C.gL[i])}`:`値 ${f1(v)}・L* ${Math.round(C.L[i])}`}
+  const gl=`グレー L* ${Math.round(GL[p])}`;return M[p]?`推定した値 ${f1(F[p])}・${gl}`:`配色にない色・${gl}`;
+}
+for(const id of['m1','m2','m3']){const box=$(id);
+  box.addEventListener('pointermove',e=>{const p=mapAt(e,box);showTip(e,tipAt(id,p));if(e.buttons&1&&!isNaN(F[p]))setV(F[p])});
+  box.addEventListener('pointerdown',e=>{box.setPointerCapture(e.pointerId);const p=mapAt(e,box);if(!isNaN(F[p]))setV(F[p])});
   box.addEventListener('pointerleave',hideTip);
 }
 function curveAt(e){const r=svg.getBoundingClientRect();return Math.max(0,Math.min(20,(e.clientX-r.left-G.m.l)/G.pw*20))}
@@ -369,14 +437,14 @@ addEventListener('keydown',e=>{
   const n=+e.key;
   if(n>=1&&n<=CM.length){S.cm=CM[n-1].id;all()}
   else if(e.key==='g'||e.key==='G'){S.gm=GM[(GM.findIndex(g=>g.id===S.gm)+1)%GM.length].id;all()}
-  else if(e.key==='d'||e.key==='D'){S.ds=DS[(DS.findIndex(d=>d.id===S.ds)+1)%DS.length].id;setData();all()}
+  else if(e.key==='d'||e.key==='D'){pickDs(DS[(DS.findIndex(d=>d.id===S.ds)+1)%DS.length].id)}
   else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){if(e.target.closest('button,input'))return;e.preventDefault();setV(S.v+(e.key==='ArrowRight'?0.5:-0.5))}
 });
 
 /* 起動 */
 function start(d){
   if(d&&typeof d==='object'){
-    if(CM.some(c=>c.id===d.cm))S.cm=d.cm;if(GM.some(g=>g.id===d.gm))S.gm=d.gm;if(DS.some(x=>x.id===d.ds))S.ds=d.ds;
+    if(CM.some(c=>c.id===d.cm))S.cm=d.cm;if(GM.some(g=>g.id===d.gm))S.gm=d.gm;if(DS.some(x=>x.id===d.ds)&&d.ds!=='img')S.ds=d.ds;if(RC.includes(d.rc))S.rc=d.rc;
     if(typeof d.v==='number'&&isFinite(d.v))S.v=Math.max(0,Math.min(20,d.v));if(typeof d.hi==='boolean')S.hi=d.hi;
   }
   setData();all();
