@@ -2,7 +2,7 @@
 
 カラーマップを切り替えながら、「カラーの地図」「グレースケールの地図」「明るさ（CIELAB L*）の曲線」を並べて見比べる授業用の教材です。
 
-公開ページ: https://visualizing-jp.github.io/colormap-lightness/
+公開ページ: https://colormap-lightness.visualizing.jp/
 
 ## できること
 
